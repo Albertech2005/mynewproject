@@ -2,30 +2,38 @@
 
 This is the backend API for the anonymous crypto project feedback system, built with FastAPI and Firebase Firestore.
 
+Target runtime: Python 3.12 (3.12.10 recommended).
+
 ## Features
 
 - ✅ Anonymous feedback submission
 - ✅ Real-time feedback storage with Firebase Firestore
 - ✅ Comprehensive feedback analysis
-- ✅ Sentiment analysis and keyword extraction
+- ✅ Improved sentiment analysis (NLTK VADER with fallback) and keyword extraction
 - ✅ Actionable recommendations generation
-- ✅ Rate limiting and security
+- ✅ Rate limiting and security (configurable)
 - ✅ RESTful API endpoints
 
 ## Setup Instructions
 
 ### 1. Environment Setup
 
-1. **Install dependencies:**
+1. **Install dependencies (Python 3.12):**
 ```bash
 cd backend
+python -m venv .venv
+. .venv/Scripts/activate  # Windows PowerShell: .venv\Scripts\Activate.ps1
 pip install -r requirements.txt
+python -c "import nltk; nltk.download('vader_lexicon')"  # optional preload
 ```
 
 2. **Configure environment variables:**
 ```bash
-cp .env.example .env
+copy .env.example .env
 # Edit .env with Firebase credentials
+# Optional: tune rate limit and CORS
+# RATE_LIMIT_FEEDBACK=10/minute
+# ALLOWED_ORIGINS=http://localhost:3000,http://127.0.0.1:3000
 ```
 
 ### 2. Firebase Setup
@@ -56,6 +64,9 @@ uvicorn main:app --reload --host 0.0.0.0 --port 8000
 
 # Production mode
 uvicorn main:app --host 0.0.0.0 --port 8000
+
+# Health check
+curl http://localhost:8000/api/health
 ```
 
 ## API Endpoints
@@ -114,7 +125,7 @@ The API is designed to work with the existing frontend files:
 
 ## Security Features
 
-- ✅ Rate limiting (10 requests/minute for feedback submission)
+- ✅ Rate limiting (default 10 requests/minute for feedback submission, configurable via RATE_LIMIT_FEEDBACK)
 - ✅ CORS configuration
 - ✅ Input validation
 - ✅ No personal data collection (anonymous)
@@ -133,7 +144,8 @@ The API is designed to work with the existing frontend files:
 ```bash
 # Test endpoints
 curl -X GET http://localhost:8000/api/health
-curl -X POST http://localhost:8000/api/feedback -H "Content-Type: application/json" -d '{"project":"Test","category":"general","message":"Test feedback"}'
+curl -X POST http://localhost:8000/api/feedback -H "Content-Type: application/json" -d '{"project":"Test","category":"general","message":"This feature is amazing but slow to load"}'
+curl -X GET http://localhost:8000/api/analysis
 ```
 
 ## Troubleshooting

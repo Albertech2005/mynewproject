@@ -1,11 +1,21 @@
+# Core framework
 fastapi==0.104.1
 uvicorn[standard]==0.24.0
-firebase-admin==6.2.0
-python-dotenv==1.0.0
-pydantic==2.5.3
 python-multipart==0.0.6
-httpx==0.26.0
+
+# Config
+python-dotenv==1.0.0
+
+# Data validation / ASGI
+pydantic==2.5.0
+starlette==0.27.0
+
+# Anti-spam rate limiting
 slowapi==0.1.9
-python-jose[cryptography]==3.3.0
-passlib[bcrypt]==1.7.4
-# python-telegram-bot==20.8
+
+# Sentiment analysis (VADER)
+nltk==3.8.1
+
+# Firebase / Firestore
+firebase-admin==6.2.0
+google-cloud-firestore==2.13.1

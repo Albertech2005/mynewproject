@@ -1,0 +1,21 @@
+__pycache__/
+*.py[cod]
+*$py.class
+
+.env
+.vscode/
+.idea/
+.git/
+.gitignore
+
+.venv/
+venv/
+ENV/
+
+*.log
+logs/
+
+# Test caches
+.pytest_cache/
+coverage.xml
+htmlcov/
