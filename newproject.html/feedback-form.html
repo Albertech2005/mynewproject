@@ -293,10 +293,10 @@
     </div>
 
     <script>
-        // Configuration - Replace with your Google Apps Script Web App URL
-        const GOOGLE_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwiLr-TRwbgLgMSasceJiuprd7E0yqqqGHpFiAOvUr61VKBvhdsQXIjF3K4qJbC3JFRFQ/exec';
+        // Backend API base URL
+        const API_BASE = 'http://127.0.0.1:8000';
         
-        // Local storage for demo purposes
+        // Local storage for demo purposes (fallback)
         let feedbackData = JSON.parse(localStorage.getItem('projectFeedback') || '[]');
 
         document.getElementById('feedbackForm').addEventListener('submit', function(e) {
@@ -319,18 +319,13 @@
                 weekNumber: getWeekNumber(new Date())
             };
 
-            // Submit to Google Apps Script
+            // Submit to backend API
             submitFeedback(feedback)
                 .then(result => {
                     if (result.success) {
-                        // Also save locally for demo
-                        feedbackData.push(feedback);
-                        localStorage.setItem('projectFeedback', JSON.stringify(feedbackData));
-                        
                         // Show success message
                         document.getElementById('successMessage').style.display = 'block';
                         e.target.reset();
-                        
                         // Scroll to success message
                         document.getElementById('successMessage').scrollIntoView({ behavior: 'smooth' });
                     } else {
@@ -357,25 +352,30 @@
         });
 
         async function submitFeedback(feedback) {
+            // Map frontend fields to backend payload shape
+            const payload = {
+                project: feedback.project,
+                category: feedback.category,
+                message: feedback.feedback,
+                rating: feedback.rating,
+                suggestions: feedback.suggestions || null
+            };
             try {
-                const response = await fetch(GOOGLE_SCRIPT_URL, {
+                const response = await fetch(`${API_BASE}/api/feedback`, {
                     method: 'POST',
-                    mode: 'cors',
-                    headers: {
-                        'Content-Type': 'application/json',
-                    },
-                    body: JSON.stringify(feedback)
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
                 });
-
                 if (!response.ok) {
                     throw new Error(`HTTP error! status: ${response.status}`);
                 }
-
                 const result = await response.json();
                 return result;
             } catch (error) {
-                console.warn('Failed to submit to Google Script, using fallback:', error);
-                // Return success for graceful degradation
+                console.warn('Backend submission failed, saving locally as fallback:', error);
+                // Fallback to local storage
+                feedbackData.push(feedback);
+                localStorage.setItem('projectFeedback', JSON.stringify(feedbackData));
                 return { success: true };
             }
         }
@@ -466,5 +466,32 @@
         
         document.querySelector('.container').appendChild(analysisBtn);
     </script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js"></script>
+
+    <script type="module">
+        // Import the functions you need from the SDKs you need
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/12.1.0/firebase-app.js";
+        import { getAnalytics } from "https://www.gstatic.com/firebasejs/12.1.0/firebase-analytics.js";
+        // TODO: Add SDKs for Firebase products that you want to use
+        // https://firebase.google.com/docs/web/setup#available-libraries
+      
+        // Your web app's Firebase configuration
+        // For Firebase JS SDK v7.20.0 and later, measurementId is optional
+        const firebaseConfig = {
+          apiKey: "AIzaSyA2C8_KygO6JS40swUR1yl68CL4xMpW1Nk",
+          authDomain: "feedback-web-d69bb.firebaseapp.com",
+          projectId: "feedback-web-d69bb",
+          storageBucket: "feedback-web-d69bb.firebasestorage.app",
+          messagingSenderId: "413859264882",
+          appId: "1:413859264882:web:147b4f17312422b7cfc5eb",
+          measurementId: "G-1YYMZQ56BD"
+        };
+      
+        // Initialize Firebase
+        const app = initializeApp(firebaseConfig);
+        const analytics = getAnalytics(app);
+      </script>
 </body>
 </html>

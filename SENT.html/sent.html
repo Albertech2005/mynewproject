@@ -344,7 +344,10 @@
     </div>
 
     <script>
-        // In-memory storage for demo (replace with real database)
+        // Backend API base URL
+        const API_BASE = 'http://127.0.0.1:8000';
+
+        // Local state
         let feedbackData = [];
         let todaysFeedbackCount = 0;
 
@@ -381,7 +384,7 @@
         });
 
         // Handle form submission
-        document.getElementById('feedbackForm').addEventListener('submit', function(e) {
+        document.getElementById('feedbackForm').addEventListener('submit', async function(e) {
             e.preventDefault();
             
             const project = document.getElementById('project').value;
@@ -389,36 +392,30 @@
             const category = document.getElementById('category').value;
             const message = document.getElementById('message').value;
 
-            const projectName = project === 'other' ? customProject : projectNames[project];
+            const projectName = project === 'other' ? customProject : project;
 
-            // Create feedback object
-            const feedback = {
-                id: Date.now(),
-                project: projectName,
-                category: category,
-                message: message,
-                timestamp: new Date().toLocaleString(),
-                date: new Date().toDateString()
-            };
-
-            // Add to storage
-            feedbackData.unshift(feedback);
-            
-            // Update today's count
-            if (feedback.date === new Date().toDateString()) {
-                todaysFeedbackCount++;
+            try {
+                const res = await fetch(`${API_BASE}/api/feedback`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        project: projectName,
+                        category,
+                        message,
+                        rating: null,
+                        suggestions: null
+                    })
+                });
+                if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                alert('🎉 Thank you! Your anonymous feedback has been submitted successfully.');
+                this.reset();
+                document.getElementById('customProjectGroup').style.display = 'none';
+                // Refresh list
+                await fetchFeedback();
+            } catch (err) {
+                alert('Submission failed. Please ensure the backend is running on http://127.0.0.1:8000');
+                console.error(err);
             }
-
-            // Reset form
-            this.reset();
-            document.getElementById('customProjectGroup').style.display = 'none';
-
-            // Update displays
-            updateFeedbackDisplay();
-            updateStats();
-
-            // Show success message
-            alert('🎉 Thank you! Your anonymous feedback has been submitted successfully.');
         });
 
         // Switch between tabs
@@ -433,6 +430,29 @@
         }
 
         // Update feedback display
+        async function fetchFeedback() {
+            try {
+                const res = await fetch(`${API_BASE}/api/feedback?limit=50`);
+                if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                const items = await res.json();
+                // Normalize field names to match frontend expectations
+                feedbackData = items.map(x => ({
+                    project: x.project,
+                    category: x.category,
+                    message: x.message,
+                    timestamp: new Date(x.timestamp).toLocaleString(),
+                    date: new Date(x.timestamp).toDateString()
+                }));
+                updateFeedbackDisplay();
+                updateStats();
+            } catch (err) {
+                console.warn('Failed to fetch from backend; using empty list', err);
+                feedbackData = [];
+                updateFeedbackDisplay();
+                updateStats();
+            }
+        }
+
         function updateFeedbackDisplay() {
             const feedbackList = document.getElementById('feedbackList');
             
@@ -463,9 +483,32 @@
             document.getElementById('projectCount').textContent = Math.max(6, uniqueProjects.size);
         }
 
-        // Initialize display
-        updateFeedbackDisplay();
-        updateStats();
+        // Initialize display by fetching from backend
+        fetchFeedback();
     </script>
+
+    <script type="module">
+    // Import the functions you need from the SDKs you need
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/12.1.0/firebase-app.js";
+    import { getAnalytics } from "https://www.gstatic.com/firebasejs/12.1.0/firebase-analytics.js";
+    // TODO: Add SDKs for Firebase products that you want to use
+    // https://firebase.google.com/docs/web/setup#available-libraries
+  
+    // Your web app's Firebase configuration
+    // For Firebase JS SDK v7.20.0 and later, measurementId is optional
+    const firebaseConfig = {
+      apiKey: "AIzaSyA2C8_KygO6JS40swUR1yl68CL4xMpW1Nk",
+      authDomain: "feedback-web-d69bb.firebaseapp.com",
+      projectId: "feedback-web-d69bb",
+      storageBucket: "feedback-web-d69bb.firebasestorage.app",
+      messagingSenderId: "413859264882",
+      appId: "1:413859264882:web:147b4f17312422b7cfc5eb",
+      measurementId: "G-1YYMZQ56BD"
+    };
+  
+    // Initialize Firebase
+    const app = initializeApp(firebaseConfig);
+    const analytics = getAnalytics(app);
+  </script>
 </body>
 </html>
